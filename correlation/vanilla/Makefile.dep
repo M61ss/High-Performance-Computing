@@ -1,0 +1,2 @@
+vanilla.o: vanilla.c ../common/polybench.h vanilla.h
+polybench.o: ../common/polybench.c

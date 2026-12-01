@@ -1,0 +1,2 @@
+gpu.o: gpu.c ../../../common/polybench.h gpu.h
+polybench.o: ../../../common/polybench.c
