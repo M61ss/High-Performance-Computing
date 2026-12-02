@@ -118,12 +118,18 @@ int main(int argc, char **argv)
 	int n = N;
 	int m = M;
 
+	// Define vectors' size
+	int data_size = n * m * sizeof(DATA_TYPE);
+	int symmat_size = m * m * sizeof(DATA_TYPE);
+	int mean_size = m * sizeof(DATA_TYPE);
+	int stddev_size = m * sizeof(DATA_TYPE);
+
 	// Variable declaration/allocation
 	DATA_TYPE float_n;
-	DATA_TYPE *data = (float*)malloc(n * m * sizeof(DATA_TYPE));
-	DATA_TYPE *symmat = (float*)malloc(m * m * sizeof(DATA_TYPE));
-	DATA_TYPE *mean = (float*)malloc(m * sizeof(DATA_TYPE));
-	DATA_TYPE *stddev = (float*)malloc(m * sizeof(DATA_TYPE));
+	DATA_TYPE *data = (float*)malloc(data_size);
+	DATA_TYPE *symmat = (float*)malloc(symmat_size);
+	DATA_TYPE *mean = (float*)malloc(mean_size);
+	DATA_TYPE *stddev = (float*)malloc(stddev_size);
 
 	// Initialize array(s)
 	init_array(m, n, &float_n, data);
@@ -135,10 +141,10 @@ int main(int argc, char **argv)
 	DATA_TYPE *stddev_gpu;
 
 	// Alloc device memory
-	cudaMalloc((void**)&data_gpu, n * m * sizeof(DATA_TYPE));
-	cudaMalloc((void**)&symmat_gpu, m * m * sizeof(DATA_TYPE));
-	cudaMalloc((void**)&mean_gpu, m * sizeof(DATA_TYPE));
-	cudaMalloc((void**)&stddev_gpu, m * sizeof(DATA_TYPE));
+	cudaMalloc((void**)&data_gpu, data_size);
+	cudaMalloc((void**)&symmat_gpu, symmat_size);
+	cudaMalloc((void**)&mean_gpu, mean_size);
+	cudaMalloc((void**)&stddev_gpu, stddev_size);
 
 	// Copy to device
 
