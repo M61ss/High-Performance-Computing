@@ -154,6 +154,14 @@ int main(int argc, char **argv)
 
 	// Start timer
 	polybench_start_instruments;
+
+	// Compose grid and blocks
+	dim3 threadsPerBlock(32, 8);		// 256 thread per block
+	dim3 blocksPerGrid(
+		(n + threadsPerBlock.x - 1) / threadsPerBlock.x, 
+		(m + threadsPerBlock.y - 1) / threadsPerBlock.y
+	);
+
 	// Run kernel
 	kernel_correlation(m, n, float_n, data, symmat, mean, stddev);
 
