@@ -147,6 +147,10 @@ int main(int argc, char **argv)
 	cudaMalloc((void**)&stddev_gpu, stddev_size);
 
 	// Copy to device
+	cudaMemcpy(data_gpu, data, data_size, cudaMemcpyHostToDevice);
+	cudaMemcpy(symmat_gpu, symmat, symmat_size, cudaMemcpyHostToDevice);
+	cudaMemcpy(mean_gpu, mean, mean_size, cudaMemcpyHostToDevice);
+	cudaMemcpy(stddev_gpu, stddev, stddev_size, cudaMemcpyHostToDevice);
 
 	// Start timer
 	polybench_start_instruments;
