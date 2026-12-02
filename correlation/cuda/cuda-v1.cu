@@ -3,14 +3,14 @@
 #include <string.h>
 #include <math.h>
 
-/* Include polybench common header. */
+// Include polybench common header
 #include <polybench.h>
 
-/* Include benchmark-specific header. */
-/* Default data type is double, default size is 1000. */
+// Include benchmark-specific header
+// Default data type is double, default size is 1000
 #include "cuda.h"
 
-/* Array initialization. */
+// Array initialization
 static void init_array(int m,
 					   int n,
 					   DATA_TYPE *float_n,
@@ -25,8 +25,8 @@ static void init_array(int m,
 			data[i * m + j] = ((DATA_TYPE)i * j) / M;
 }
 
-/* DCE code. Must scan the entire live-out data.
-   Can be used also to check the correctness of the output. */
+// DCE code. Must scan the entire live-out data.
+// Can be used also to check the correctness of the output
 static void print_array(int m,
 						DATA_TYPE *symmat,
 					    FILE *output_file)
@@ -45,8 +45,7 @@ static void print_array(int m,
 	fprintf(output_file, "\n");
 }
 
-/* Main computational kernel. The whole function will be timed,
-   including the call and return. */
+// Main computational kernel. The whole function will be timed, including the call and return
 static void kernel_correlation(int m, int n,
 							   DATA_TYPE float_n,
 							   DATA_TYPE *data,
@@ -60,7 +59,7 @@ static void kernel_correlation(int m, int n,
 
 #define sqrt_of_array_cell(x, j) sqrt(x[j])
 
-	/* Determine mean of column vectors of input data matrix */
+	// Determine mean of column vectors of input data matrix
 	for (j = 0; j < _PB_M; j++)
 	{
 		mean[j] = 0.0;
@@ -69,7 +68,7 @@ static void kernel_correlation(int m, int n,
 		mean[j] /= float_n;
 	}
 
-	/* Determine standard deviations of column vectors of data matrix. */
+	// Determine standard deviations of column vectors of data matrix
 	for (j = 0; j < _PB_M; j++)
 	{
 		stddev[j] = 0.0;
@@ -80,13 +79,12 @@ static void kernel_correlation(int m, int n,
 		}
 		stddev[j] /= float_n;
 		stddev[j] = sqrt_of_array_cell(stddev, j);
-		/* The following in an inelegant but usual way to handle
-		   near-zero std. dev. values, which below would cause a zero-
-		   divide. */
+		// The following in an inelegant but usual way to handle 
+		// near-zero std. dev. values, which below would cause a zero-divide
 		stddev[j] = stddev[j] <= eps ? 1.0 : stddev[j];
 	}
 
-	/* Center and reduce the column vectors. */
+	// Center and reduce the column vectors
 	for (i = 0; i < _PB_N; i++)
 		for (j = 0; j < _PB_M; j++)
 		{
@@ -95,7 +93,7 @@ static void kernel_correlation(int m, int n,
 			data[idx] /= sqrt(float_n) * stddev[j];
 		}
 
-	/* Calculate the m * m correlation matrix. */
+	// Calculate the m * m correlation matrix
 	for (j1 = 0; j1 < _PB_M - 1; j1++)
 	{
 		int idx = j1 * _PB_M + j1;
@@ -116,18 +114,18 @@ static void kernel_correlation(int m, int n,
 
 int main(int argc, char **argv)
 {
-	/* Retrieve problem size. */
+	// Retrieve problem size
 	int n = N;
 	int m = M;
 
-	/* Variable declaration/allocation. */
+	// Variable declaration/allocation
 	DATA_TYPE float_n;
 	DATA_TYPE *data = (float*)malloc(n * m * sizeof(DATA_TYPE));
 	DATA_TYPE *symmat = (float*)malloc(m * m * sizeof(DATA_TYPE));
 	DATA_TYPE *mean = (float*)malloc(m * sizeof(DATA_TYPE));
 	DATA_TYPE *stddev = (float*)malloc(m * sizeof(DATA_TYPE));
 
-	/* Initialize array(s). */
+	// Initialize array(s)
 	init_array(m, n, &float_n, data);
 
 	// Declare device variables
@@ -144,12 +142,12 @@ int main(int argc, char **argv)
 
 	// Copy to device
 
-	/* Start timer. */
+	// Start timer
 	polybench_start_instruments;
-	/* Run kernel. */
+	// Run kernel
 	kernel_correlation(m, n, float_n, data, symmat, mean, stddev);
 
-	/* Stop and print timer. */
+	// Stop and print timer
 	polybench_stop_instruments;
 	polybench_print_instruments;
 
@@ -163,11 +161,11 @@ int main(int argc, char **argv)
 	fclose(f);
 #endif
 
-	/* Prevent dead-code elimination. All live-out data must be printed
-	   by the function call in argument. */
+	// Prevent dead-code elimination. All live-out data must be printed
+	// by the function call in argument
 	polybench_prevent_dce(print_array(m, symmat, stderr));
 
-	/* Be clean. */
+	// Be clean
 	free(data);
 	free(symmat);
 	free(mean);
