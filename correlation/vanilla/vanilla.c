@@ -65,7 +65,7 @@ static void kernel_correlation(int m, int n,
 		mean[j] = 0.0;
 		for (i = 0; i < _PB_N; i++)
 			mean[j] += data[i][j];
-		mean[j] = mean[j] / float_n;
+		mean[j] /= float_n;
 	}
 
 	/* Determine standard deviations of column vectors of data matrix. */
@@ -74,7 +74,7 @@ static void kernel_correlation(int m, int n,
 		stddev[j] = 0.0;
 		for (i = 0; i < _PB_N; i++)
 			stddev[j] += (data[i][j] - mean[j]) * (data[i][j] - mean[j]);
-		stddev[j] = stddev[j] / float_n;
+		stddev[j] /= float_n;
 		stddev[j] = sqrt_of_array_cell(stddev, j);
 		/* The following in an inelegant but usual way to handle
 		   near-zero std. dev. values, which below would cause a zero-
