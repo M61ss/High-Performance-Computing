@@ -143,6 +143,7 @@ int main(int argc, char **argv)
 		printf("Error opening output file.");
 	// If symmat is correct, all is right
 	print_array(m, POLYBENCH_ARRAY(symmat), f);
+	fclose(f);
 #endif
 
 	/* Prevent dead-code elimination. All live-out data must be printed
