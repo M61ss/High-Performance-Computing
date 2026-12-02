@@ -131,13 +131,18 @@ int main(int argc, char **argv)
 	init_array(m, n, &float_n, data);
 
 	// Declare device variables
-
+	DATA_TYPE *data_gpu;
+	DATA_TYPE *symmat_gpu;
+	DATA_TYPE *mean_gpu;
+	DATA_TYPE *stddev_gpu;
 
 	// Alloc device memory
-
+	cudaMalloc((void**)&data_gpu, n * m * sizeof(DATA_TYPE));
+	cudaMalloc((void**)&symmat_gpu, m * m * sizeof(DATA_TYPE));
+	cudaMalloc((void**)&mean_gpu, m * sizeof(DATA_TYPE));
+	cudaMalloc((void**)&stddev_gpu, m * sizeof(DATA_TYPE));
 
 	// Copy to device
-	
 
 	/* Start timer. */
 	polybench_start_instruments;
