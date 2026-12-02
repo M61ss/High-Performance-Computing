@@ -28,7 +28,8 @@ static void init_array(int m,
 /* DCE code. Must scan the entire live-out data.
    Can be used also to check the correctness of the output. */
 static void print_array(int m,
-						DATA_TYPE *symmat)
+						DATA_TYPE *symmat,
+					    FILE *output_file)
 
 {
 	int i, j, idx;
@@ -37,11 +38,11 @@ static void print_array(int m,
 		for (j = 0; j < m; j++)
 		{
 			idx = i * m + j;
-			fprintf(stderr, DATA_PRINTF_MODIFIER, symmat[idx]);
+			fprintf(output_file, DATA_PRINTF_MODIFIER, symmat[idx]);
 			if (idx % 20 == 0)
-				fprintf(stderr, "\n");
+				fprintf(output_file, "\n");
 		}
-	fprintf(stderr, "\n");
+	fprintf(output_file, "\n");
 }
 
 /* Main computational kernel. The whole function will be timed,
@@ -147,9 +148,19 @@ int main(int argc, char **argv)
 	polybench_stop_instruments;
 	polybench_print_instruments;
 
+	// If required, print the output to compare it to the reference
+#ifdef CHECK
+	FILE *f = fopen("output.txt", "w");
+	if (!f)
+		printf("Error opening output file.");
+	// If symmat is correct, all is right
+	print_array(m, symmat, f);
+	fclose(f);
+#endif
+
 	/* Prevent dead-code elimination. All live-out data must be printed
 	   by the function call in argument. */
-	polybench_prevent_dce(print_array(m, symmat));
+	polybench_prevent_dce(print_array(m, symmat, stderr));
 
 	/* Be clean. */
 	free(data);
