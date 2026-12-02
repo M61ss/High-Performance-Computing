@@ -46,7 +46,7 @@ static void print_array(int m,
 }
 
 // Main computational kernel. The whole function will be timed, including the call and return
-static void kernel_correlation(int m, int n,
+__global__ void kernel_correlation(int m, int n,
 							   DATA_TYPE float_n,
 							   DATA_TYPE *data,
 							   DATA_TYPE *symmat,
@@ -163,7 +163,7 @@ int main(int argc, char **argv)
 	);
 
 	// Run kernel
-	kernel_correlation(m, n, float_n, data, symmat, mean, stddev);
+	kernel_correlation<<<blocksPerGrid, threadsPerBlock>>>(m, n, float_n, data, symmat, mean, stddev);
 
 	// Stop and print timer
 	polybench_stop_instruments;
