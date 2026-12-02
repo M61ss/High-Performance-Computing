@@ -176,6 +176,10 @@ int main(int argc, char **argv)
 	polybench_prevent_dce(print_array(m, symmat, stderr));
 
 	// Be clean
+	cudaFree(data_gpu);
+	cudaFree(symmat_gpu);
+	cudaFree(mean_gpu);
+	cudaFree(stddev_gpu);
 	free(data);
 	free(symmat);
 	free(mean);
