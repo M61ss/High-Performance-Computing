@@ -164,11 +164,11 @@ int main(int argc, char **argv)
 		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
 
 	// Compose grid and blocks (1D)
-	dim3 threadsPerBlock1D(256);
+	dim3 threadsPerBlock1D(512);
 	dim3 blocksPerGrid1D((m + threadsPerBlock1D.x - 1) / threadsPerBlock1D.x); // mean and stddev are computed reading data BY COLUMN (M)
 
 	// Compose grid and blocks (2D)
-	dim3 threadsPerBlock2D(32, 8); // 256 thread per block
+	dim3 threadsPerBlock2D(32, 16);
 	dim3 blocksPerGrid2D(
 		(m + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
 		(n + threadsPerBlock2D.y - 1) / threadsPerBlock2D.y);
