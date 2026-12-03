@@ -53,9 +53,13 @@ __global__ void kernel_correlation(int m, int n,
 							   DATA_TYPE *mean,
 							   DATA_TYPE *stddev)
 {
-	int i, j, j1, j2;
-
+	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
+	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
+	int global_idx = row_idx * n + col_idx;
+	
 	DATA_TYPE eps = 0.1f;
+
+	int i, j, j1, j2;
 
 #define sqrt_of_array_cell(x, j) sqrt(x[j])
 
