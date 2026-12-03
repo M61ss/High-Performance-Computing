@@ -33,7 +33,7 @@ NVCC = nvcc
 ARCH ?= -arch=sm_53
 
 INCPATHS  = -I. -I$(COMMON_DIR)
-NVCCFLAGS = -O2 -g -lineinfo -Xcompiler -fopenmp $(ARCH) $(EXT_CFLAGS)
+NVCCFLAGS = -O2 -g -lineinfo -Xcompiler -fopenmp --ptxas-options=-v --use_fast_math $(ARCH) $(EXT_CFLAGS)
 LDFLAGS   = -lm -lgomp $(EXT_LDFLAGS)
 
 # ---------------------------------------------------------------------------
