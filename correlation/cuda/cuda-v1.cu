@@ -103,7 +103,7 @@ __global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *mean, DA
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
 	int global_idx = row_idx * m + col_idx;
 
-	if (row_idx < n && col_idx < (m - 1))
+	if (row_idx < n && col_idx < m)
 	{
 		if (row_idx == col_idx)
 		{
@@ -113,7 +113,7 @@ __global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *mean, DA
 		{
 			symmat[global_idx] = 0.0;
 			for (int i = 0; i < n; i++)
-				symmat[global_idx] += (data[i * m + col_idx] * data[i * m + col_idx]);
+				symmat[global_idx] += (data[i * m + row_idx] * data[i * m + col_idx]);
 		}
 	}
 }
