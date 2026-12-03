@@ -160,8 +160,8 @@ int main(int argc, char **argv)
 	// Compose grid and blocks
 	dim3 threadsPerBlock(32, 8);		// 256 thread per block
 	dim3 blocksPerGrid(
-		(n + threadsPerBlock.x - 1) / threadsPerBlock.x, 
-		(m + threadsPerBlock.y - 1) / threadsPerBlock.y
+		(m + threadsPerBlock.x - 1) / threadsPerBlock.x, 
+		(n + threadsPerBlock.y - 1) / threadsPerBlock.y
 	);
 
 	// Start timer
