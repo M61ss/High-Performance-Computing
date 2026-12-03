@@ -82,6 +82,20 @@ __global__ void computeStddev(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, 
 	}
 }
 
+// Kernel to center and reduce the column vectors
+__global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, DATA_TYPE *mean, DATA_TYPE *stddev)
+{
+	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
+	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
+	int global_idx = row_idx * n + col_idx;
+
+	if (row_idx < n && col_idx < m)
+	{
+		data[global_idx] -= mean[col_idx];
+		data[global_idx] /= sqrt(float_n) * stddev[col_idx];
+	}
+}
+
 // Main computational kernel. The whole function will be timed, including the call and return
 __global__ void kernel_correlation(int m, int n,
 								   DATA_TYPE float_n,
@@ -95,15 +109,6 @@ __global__ void kernel_correlation(int m, int n,
 	int global_idx = row_idx * n + col_idx;
 
 	int i, j, j1, j2;
-
-	// Center and reduce the column vectors
-	for (i = 0; i < _PB_N; i++)
-		for (j = 0; j < _PB_M; j++)
-		{
-			int idx = i * _PB_N + j;
-			data[idx] -= mean[j];
-			data[idx] /= sqrt(float_n) * stddev[j];
-		}
 
 	// Calculate the m * m correlation matrix
 	for (j1 = 0; j1 < _PB_M - 1; j1++)
@@ -185,6 +190,7 @@ int main(int argc, char **argv)
 	// Run kernels
 	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu);
 	computeStddev<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu, stddev_gpu);
+	normalizeData<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, float_n, data_gpu, mean_gpu, stddev_gpu);
 	// kernel_correlation<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, float_n, data_gpu, symmat_gpu, mean_gpu, stddev_gpu);
 
 	// Wait to kernel to finish
