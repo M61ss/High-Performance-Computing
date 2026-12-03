@@ -97,9 +97,9 @@ static void kernel_correlation(int m, int n,
 
 		for (j2 = j1 + 1; j2 < _PB_M; j2++)
 		{
-			symmat[j2][j1] = 0.0;
+			symmat[j1][j2] = 0.0;
 			for (i = 0; i < _PB_N; i++)
-				symmat[j2][j1] += (data[i][j1] * data[i][j2]);
+				symmat[j1][j2] += (data[i][j1] * data[i][j2]);
 			symmat[j2][j1] = symmat[j1][j2];
 		}
 	}
