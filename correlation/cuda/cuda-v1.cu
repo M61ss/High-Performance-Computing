@@ -157,15 +157,15 @@ int main(int argc, char **argv)
 	if (cerr != cudaSuccess)
 		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
 
-	// Start timer
-	polybench_start_instruments;
-
 	// Compose grid and blocks
 	dim3 threadsPerBlock(32, 8);		// 256 thread per block
 	dim3 blocksPerGrid(
 		(n + threadsPerBlock.x - 1) / threadsPerBlock.x, 
 		(m + threadsPerBlock.y - 1) / threadsPerBlock.y
 	);
+
+	// Start timer
+	polybench_start_instruments;
 
 	// Run kernel
 	kernel_correlation<<<blocksPerGrid, threadsPerBlock>>>(m, n, float_n, data_gpu, symmat_gpu, mean_gpu, stddev_gpu);
@@ -181,6 +181,9 @@ int main(int argc, char **argv)
 	cerr = cudaGetLastError();
 	if (cerr != cudaSuccess)
 		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
+
+	// Copy data to host
+	
 
 	// If required, print the output to compare it to the reference
 #ifdef CHECK
