@@ -73,7 +73,7 @@ __global__ void computeStddev(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, 
 		stddev[idx] = 0.0;
 		for (int i = 0; i < n; i++)
 		{
-			int data_idx = i * n + idx;
+			int data_idx = i * m + idx;
 			stddev[idx] += (data[data_idx] - mean[idx]) * (data[data_idx] - mean[idx]);
 		}
 		stddev[idx] /= float_n;
