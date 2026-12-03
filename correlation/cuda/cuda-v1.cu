@@ -196,6 +196,10 @@ int main(int argc, char **argv)
 		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
 
 	// Copy data to host
+	cudaMemcpy(data, data_gpu, data_size, cudaMemcpyDeviceToHost);
+	cudaMemcpy(mean, mean_gpu, mean_size, cudaMemcpyDeviceToHost);
+	cudaMemcpy(stddev, stddev_gpu, stddev_size, cudaMemcpyDeviceToHost);
+	cudaMemcpy(symmat, symmat_gpu, symmat_size, cudaMemcpyDeviceToHost);
 
 	// If required, print the output to compare it to the reference
 #ifdef CHECK
