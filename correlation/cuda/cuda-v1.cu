@@ -87,7 +87,7 @@ __global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, 
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
-	int global_idx = row_idx * n + col_idx;
+	int global_idx = row_idx * m + col_idx;
 
 	if (row_idx < n && col_idx < m)
 	{
@@ -96,37 +96,27 @@ __global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, 
 	}
 }
 
-// Main computational kernel. The whole function will be timed, including the call and return
-__global__ void kernel_correlation(int m, int n,
-								   DATA_TYPE float_n,
-								   DATA_TYPE *data,
-								   DATA_TYPE *symmat,
-								   DATA_TYPE *mean,
-								   DATA_TYPE *stddev)
+// Kernel to calculate the m * m correlation matrix
+__global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *mean, DATA_TYPE *stddev, DATA_TYPE *symmat)
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
-	int global_idx = row_idx * n + col_idx;
+	int global_idx = row_idx * m + col_idx;
+	int diag_idx = row_idx * m + row_idx;
 
-	int i, j, j1, j2;
-
-	// Calculate the m * m correlation matrix
-	for (j1 = 0; j1 < _PB_M - 1; j1++)
+	if (row_idx < n && col_idx < (m - 1))
 	{
-		int idx = j1 * _PB_M + j1;
-		symmat[idx] = 1.0;
-
-		for (j2 = j1 + 1; j2 < _PB_M; j2++)
+		if (global_idx == diag_idx)
 		{
-			idx = j2 * _PB_M + j1;
-			symmat[idx] = 0.0;
-			for (i = 0; i < _PB_N; i++)
-				symmat[idx] += (data[i * _PB_N + j1] * data[i * _PB_N + j2]);
-			symmat[idx] = symmat[j1 * _PB_M + j2];
+			symmat[global_idx] = 1.0;
+		}
+		else
+		{
+			symmat[global_idx] = 0.0;
+			for (int i = 0; i < n; i++)
+				symmat[global_idx] += (data[i * m + col_idx] * data[i * m + col_idx]);
 		}
 	}
-
-	symmat[(_PB_M - 1) * _PB_M + (_PB_M - 1)] = 1.0;
 }
 
 int main(int argc, char **argv)
@@ -191,7 +181,7 @@ int main(int argc, char **argv)
 	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu);
 	computeStddev<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu, stddev_gpu);
 	normalizeData<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, float_n, data_gpu, mean_gpu, stddev_gpu);
-	// kernel_correlation<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, float_n, data_gpu, symmat_gpu, mean_gpu, stddev_gpu);
+	computeSymmat<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_gpu, mean_gpu, stddev_gpu, symmat_gpu);
 
 	// Wait to kernel to finish
 	cudaDeviceSynchronize();
