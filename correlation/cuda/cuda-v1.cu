@@ -152,6 +152,11 @@ int main(int argc, char **argv)
 	cudaMemcpy(mean_gpu, mean, mean_size, cudaMemcpyHostToDevice);
 	cudaMemcpy(stddev_gpu, stddev, stddev_size, cudaMemcpyHostToDevice);
 
+	// Check for errors in memory management
+	cudaError_t cerr = cudaGetLastError();
+	if (cerr != cudaSuccess)
+		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
+
 	// Start timer
 	polybench_start_instruments;
 
@@ -164,6 +169,11 @@ int main(int argc, char **argv)
 
 	// Run kernel
 	kernel_correlation<<<blocksPerGrid, threadsPerBlock>>>(m, n, float_n, data, symmat, mean, stddev);
+
+	// Check for errors in kernel execution
+	cerr = cudaGetLastError();
+	if (cerr != cudaSuccess)
+		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
 
 	// Stop and print timer
 	polybench_stop_instruments;
