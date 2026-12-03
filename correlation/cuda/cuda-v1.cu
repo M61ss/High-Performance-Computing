@@ -170,14 +170,17 @@ int main(int argc, char **argv)
 	// Run kernel
 	kernel_correlation<<<blocksPerGrid, threadsPerBlock>>>(m, n, float_n, data, symmat, mean, stddev);
 
-	// Check for errors in kernel execution
-	cerr = cudaGetLastError();
-	if (cerr != cudaSuccess)
-		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
+	// Wait to kernel to finish
+	cudaDeviceSynchronize()
 
 	// Stop and print timer
 	polybench_stop_instruments;
 	polybench_print_instruments;
+
+	// Check for errors in kernel execution
+	cerr = cudaGetLastError();
+	if (cerr != cudaSuccess)
+		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
 
 	// If required, print the output to compare it to the reference
 #ifdef CHECK
