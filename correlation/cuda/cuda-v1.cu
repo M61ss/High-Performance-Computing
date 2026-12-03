@@ -168,10 +168,10 @@ int main(int argc, char **argv)
 	);
 
 	// Run kernel
-	kernel_correlation<<<blocksPerGrid, threadsPerBlock>>>(m, n, float_n, data, symmat, mean, stddev);
+	kernel_correlation<<<blocksPerGrid, threadsPerBlock>>>(m, n, float_n, data_gpu, symmat_gpu, mean_gpu, stddev_gpu);
 
 	// Wait to kernel to finish
-	cudaDeviceSynchronize()
+	cudaDeviceSynchronize();
 
 	// Stop and print timer
 	polybench_stop_instruments;
