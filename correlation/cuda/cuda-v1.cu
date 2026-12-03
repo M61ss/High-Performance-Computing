@@ -45,6 +45,22 @@ static void print_array(int m,
 	fprintf(output_file, "\n");
 }
 
+// Kernel to determine mean of column vectors of input data matrix
+__global__ void computeMean(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, DATA_TYPE *mean)
+{
+	int idx = blockDim.x * blockIdx.x + threadIdx.x;
+
+	if (idx < m)
+	{
+		mean[idx] = 0.0;
+		for (int i = 0; i < n; i++)
+		{
+			mean[idx] += data[i * m + idx];
+		}
+		mean[idx] /= float_n;
+	}
+}
+
 // Main computational kernel. The whole function will be timed, including the call and return
 __global__ void kernel_correlation(int m, int n,
 							   DATA_TYPE float_n,
@@ -62,15 +78,6 @@ __global__ void kernel_correlation(int m, int n,
 	int i, j, j1, j2;
 
 #define sqrt_of_array_cell(x, j) sqrt(x[j])
-
-	// Determine mean of column vectors of input data matrix
-	for (j = 0; j < _PB_M; j++)
-	{
-		mean[j] = 0.0;
-		for (i = 0; i < _PB_N; i++)
-			mean[j] += data[i * _PB_N + j];
-		mean[j] /= float_n;
-	}
 
 	// Determine standard deviations of column vectors of data matrix
 	for (j = 0; j < _PB_M; j++)
@@ -161,18 +168,23 @@ int main(int argc, char **argv)
 	if (cerr != cudaSuccess)
 		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
 
-	// Compose grid and blocks
-	dim3 threadsPerBlock(32, 8);		// 256 thread per block
-	dim3 blocksPerGrid(
-		(m + threadsPerBlock.x - 1) / threadsPerBlock.x, 
-		(n + threadsPerBlock.y - 1) / threadsPerBlock.y
+	// Compose grid and blocks (1D)
+	dim3 threadsPerBlock1D(256);
+	dim3 blocksPerGrid1D((m + threadsPerBlock1D.x - 1) / threadsPerBlock1D.x);	// mean and stddev are computed reading data BY COLUMN (M)
+
+	// Compose grid and blocks (2D)
+	dim3 threadsPerBlock2D(32, 8);		// 256 thread per block
+	dim3 blocksPerGrid2D(
+		(m + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x, 
+		(n + threadsPerBlock2D.y - 1) / threadsPerBlock2D.y
 	);
 
 	// Start timer
 	polybench_start_instruments;
 
-	// Run kernel
-	kernel_correlation<<<blocksPerGrid, threadsPerBlock>>>(m, n, float_n, data_gpu, symmat_gpu, mean_gpu, stddev_gpu);
+	// Run kernels
+	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu);
+	//kernel_correlation<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, float_n, data_gpu, symmat_gpu, mean_gpu, stddev_gpu);
 
 	// Wait to kernel to finish
 	cudaDeviceSynchronize();
