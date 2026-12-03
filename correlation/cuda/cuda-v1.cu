@@ -106,7 +106,7 @@ __global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *mean, DA
 
 	if (row_idx < n && col_idx < (m - 1))
 	{
-		if (global_idx == diag_idx)
+		if (row_idx == col_idx)
 		{
 			symmat[global_idx] = 1.0;
 		}
