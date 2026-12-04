@@ -13,10 +13,7 @@ COMMON_DIR = ../../common
 
 BENCHMARK := $(notdir $(CURDIR))
 EXE       := $(BENCHMARK)-v$(FILE_V)_acc
-METRICS := achieved_occupancy,sm_efficiency,warp_execution_efficiency,ipc,\
-gld_transactions_per_request,gst_transactions_per_request,\
-tex_cache_hit_rate,l2_read_throughput,l2_write_throughput,\
-stall_memory_dependency,stall_exec_dependency,stall_sync,flop_sp_efficiency
+METRICS   := achieved_occupancy,sm_efficiency,warp_execution_efficiency,ipc,gld_transactions_per_request,gst_transactions_per_request,tex_cache_hit_rate,l2_read_throughput,l2_write_throughput,stall_memory_dependency,stall_exec_dependency,stall_sync,flop_sp_efficiency
 REPORT	  := $(BENCHMARK)-v$(FILE_V)_report.txt
 
 SRC     = $(BENCHMARK)-v$(FILE_V).cu $(COMMON_DIR)/polybench.c
@@ -60,6 +57,8 @@ run: $(EXE)
 profile:
 	@echo "\n================== POLYBENCH_TIME ==================\n" > $(REPORT)
 	./$(EXE) >> $(REPORT)
+	@echo '\n================== EXECUTION TIME ==================\n' >> $(REPORT)
+	@perf stat -r 5 ./$(EXE) 2>&1 >/dev/null | grep "time elapsed" >> $(REPORT)
 	@echo "\n================== NVPROF - SUMMARY ==================\n" >> $(REPORT)
 	sudo nvprof ./$(EXE) >> $(REPORT) 2>&1
 	@echo "\n================== NVPROF - GPU TRACE ==================\n" >> $(REPORT)
