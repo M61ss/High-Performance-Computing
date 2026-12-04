@@ -65,7 +65,7 @@ profile:
 	@echo "\n================== NVPROF - GPU TRACE ==================\n" >> $(REPORT)
 	sudo nvprof --print-gpu-trace ./$(EXE) >> $(REPORT) 2>&1
 	@echo "\n================== NVPROF - METRICS ==================\n" >> $(REPORT)
-	sudo nvprof --metrics sm_efficiency,achieved_occupancy,ipc,flop_sp_efficiency,gld_efficiency,gst_efficiency,gld_transactions_per_request,gst_transactions_per_request,l2_read_throughput,l2_write_throughput,stall_memory_dependency,stall_sync,stall_exec_dependency ./$(EXE) >> $(REPORT) 2>&1
+	sudo nvprof --metrics $(METRICS) ./$(EXE) >> $(REPORT) 2>&1
 
 clean:
 	-rm -vf $(BENCHMARK)-v*_acc *~
