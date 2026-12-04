@@ -57,9 +57,6 @@ $(EXE): $(SRC) $(HEADERS)
 run: $(EXE)
 	./$(EXE)
 
-memcheck:
-	cuda-memcheck ./$(EXE)
-
 profile:
 	@echo "\n================== POLYBENCH_TIME ==================\n" > $(REPORT)
 	./$(EXE) >> $(REPORT)
