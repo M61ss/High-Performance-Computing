@@ -58,7 +58,7 @@ profile:
 	@echo "\n================== POLYBENCH_TIME ==================\n" > $(REPORT)
 	./$(EXE) >> $(REPORT)
 	@echo '\n================== EXECUTION TIME ==================\n' >> $(REPORT)
-	@perf stat -r 5 ./$(EXE) 2>&1 >/dev/null | grep "time elapsed" >> $(REPORT)
+	@perf stat -r 10 -o $(REPORT) --append ./$(EXE)
 	@echo "\n================== NVPROF - SUMMARY ==================\n" >> $(REPORT)
 	sudo nvprof ./$(EXE) >> $(REPORT) 2>&1
 	@echo "\n================== NVPROF - GPU TRACE ==================\n" >> $(REPORT)
