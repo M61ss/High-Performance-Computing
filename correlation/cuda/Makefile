@@ -13,7 +13,7 @@ COMMON_DIR = ../../common
 
 BENCHMARK := $(notdir $(CURDIR))
 EXE       := $(BENCHMARK)-v$(FILE_V)_acc
-METRICS   := achieved_occupancy,sm_efficiency,warp_execution_efficiency,ipc,gld_transactions_per_request,gst_transactions_per_request,tex_cache_hit_rate,l2_read_throughput,l2_write_throughput,stall_memory_dependency,stall_exec_dependency,stall_sync,flop_sp_efficiency
+METRICS   := achieved_occupancy,sm_efficiency,warp_execution_efficiency,ipc,gld_efficiency,gst_efficiency,tex_cache_hit_rate,l2_utilization,tex_utilization,stall_inst_fetch,stall_exec_dependency,stall_memory_dependency,stall_texture,stall_sync,stall_other,stall_constant_memory_dependency,stall_pipe_busy,stall_memory_throttle,stall_not_selected,flop_sp_efficiency
 REPORT	  := $(BENCHMARK)-v$(FILE_V)_report.txt
 
 SRC     = $(BENCHMARK)-v$(FILE_V).cu $(COMMON_DIR)/polybench.c
