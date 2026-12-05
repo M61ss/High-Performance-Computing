@@ -2,6 +2,8 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
+#include <chrono>
+#include <iostream>
 
 // Include polybench common header
 #include <polybench.h>
@@ -120,6 +122,12 @@ __global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *mean, DA
 
 int main(int argc, char **argv)
 {
+	// Trick to force runtime loading before timer starts (needed to separate execution time and operative time)
+	cudaFree(0);
+
+	// Get operating start time
+	auto operating_start = std::chrono::high_resolution_clock::now();
+
 	// Retrieve problem size
 	int n = N;
 	int m = M;
@@ -173,8 +181,8 @@ int main(int argc, char **argv)
 		(m + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
 		(n + threadsPerBlock2D.y - 1) / threadsPerBlock2D.y);
 
-	// Start timer
-	polybench_start_instruments;
+	// Get kernels start time
+	auto kernels_start = std::chrono::high_resolution_clock::now();
 
 	// Run kernels
 	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu);
@@ -185,9 +193,10 @@ int main(int argc, char **argv)
 	// Wait to kernel to finish
 	cudaDeviceSynchronize();
 
-	// Stop and print timer
-	polybench_stop_instruments;
-	polybench_print_instruments;
+	// Compute kernels execution time
+	auto kernels_end = std::chrono::high_resolution_clock::now();
+	std::chrono::duration<double, std::milli> kernels_elapsed_time = kernels_end - kernels_start;
+	std::cout << "Kernels execution time:\t" << kernels_elapsed_time.count() << " ms\n";
 
 	// Check for errors in kernel execution
 	cerr = cudaGetLastError();
@@ -223,6 +232,11 @@ int main(int argc, char **argv)
 	free(symmat);
 	free(mean);
 	free(stddev);
+
+	// Compute global execution time
+	auto global_end = std::chrono::high_resolution_clock::now();
+	std::chrono::duration<double, std::milli> global_elapsed_time = global_end - operating_start;
+	std::cout << "Total operating time:\t" << global_elapsed_time.count() << " ms\n";
 
 	return 0;
 }
