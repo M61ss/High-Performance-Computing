@@ -160,11 +160,8 @@ int main(int argc, char **argv)
 	cudaMalloc((void **)&mean_gpu, mean_size);
 	cudaMalloc((void **)&stddev_gpu, stddev_size);
 
-	// Copy to device
+	// Copy data to device
 	cudaMemcpy(data_gpu, data, data_size, cudaMemcpyHostToDevice);
-	cudaMemcpy(symmat_gpu, symmat, symmat_size, cudaMemcpyHostToDevice);
-	cudaMemcpy(mean_gpu, mean, mean_size, cudaMemcpyHostToDevice);
-	cudaMemcpy(stddev_gpu, stddev, stddev_size, cudaMemcpyHostToDevice);
 
 	// Check for errors in memory management
 	cudaError_t cerr = cudaGetLastError();
