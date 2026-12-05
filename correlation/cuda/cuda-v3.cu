@@ -181,12 +181,8 @@ int main(int argc, char **argv)
 
 	// Compose grid and blocks (2D)
 	dim3 threadsPerBlock2D(32, 16);
-	
-	dim3 blocksPerGridData(
-		((data_pitch / sizeof(DATA_TYPE)) + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
-		(n + threadsPerBlock2D.y - 1) / threadsPerBlock2D.y);
-	dim3 blocksPerGridSymmat(
-		((symmat_pitch / sizeof(DATA_TYPE)) + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
+	dim3 blocksPerGrid2D(
+		(m + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
 		(n + threadsPerBlock2D.y - 1) / threadsPerBlock2D.y);
 
 	// Get kernels start time
@@ -195,8 +191,8 @@ int main(int argc, char **argv)
 	// Run kernels
 	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu);
 	computeStddev<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
-	normalizeData<<<blocksPerGridData, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
-	computeSymmat<<<blocksPerGridSymmat, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), symmat_pitch / sizeof(DATA_TYPE), data_gpu, mean_gpu, stddev_gpu, symmat_gpu);
+	normalizeData<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
+	computeSymmat<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), symmat_pitch / sizeof(DATA_TYPE), data_gpu, mean_gpu, stddev_gpu, symmat_gpu);
 
 	// Wait to kernel to finish
 	cudaDeviceSynchronize();
