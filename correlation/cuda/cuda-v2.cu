@@ -2,6 +2,8 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
+#include <chrono>
+#include <iostream>
 
 // Include polybench common header
 #include <polybench.h>
@@ -46,7 +48,7 @@ static void print_array(int m,
 }
 
 // Kernel to determine mean of column vectors of input data matrix
-__global__ void computeMean(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, DATA_TYPE *mean)
+__global__ void computeMean(int m, int n, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean)
 {
 	int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
@@ -62,7 +64,7 @@ __global__ void computeMean(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, DA
 }
 
 // Kernel to determine standard deviations of column vectors of data matrix
-__global__ void computeStddev(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, DATA_TYPE *mean, DATA_TYPE *stddev)
+__global__ void computeStddev(int m, int n, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev)
 {
 	int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
@@ -83,7 +85,7 @@ __global__ void computeStddev(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, 
 }
 
 // Kernel to center and reduce the column vectors
-__global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, DATA_TYPE *mean, DATA_TYPE *stddev)
+__global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev)
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
@@ -97,7 +99,7 @@ __global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, 
 }
 
 // Kernel to calculate the m * m correlation matrix
-__global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *mean, DATA_TYPE *stddev, DATA_TYPE *symmat)
+__global__ void computeSymmat(int m, int n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev, DATA_TYPE *__restrict__ symmat)
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
@@ -120,6 +122,12 @@ __global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *mean, DA
 
 int main(int argc, char **argv)
 {
+	// Trick to force runtime loading before timer starts (needed to separate execution time and operative time)
+	cudaFree(0);
+
+	// Get operating start time
+	auto operating_start = std::chrono::high_resolution_clock::now();
+
 	// Retrieve problem size
 	int n = N;
 	int m = M;
@@ -130,18 +138,12 @@ int main(int argc, char **argv)
 	int mean_size = m * sizeof(DATA_TYPE);
 	int stddev_size = m * sizeof(DATA_TYPE);
 
-	// Declare host variables
+	// Variable declaration/allocation
 	DATA_TYPE float_n;
-	DATA_TYPE *data;
-	DATA_TYPE *symmat;
-	DATA_TYPE *mean;
-	DATA_TYPE *stddev;
-
-	// Alloc host pinned memory
-	cudaMallocHost((void **)&data, data_size);
-	cudaMallocHost((void **)&symmat, symmat_size);
-	cudaMallocHost((void **)&mean, mean_size);
-	cudaMallocHost((void **)&stddev, stddev_size);
+	DATA_TYPE *data = (float *)malloc(data_size);
+	DATA_TYPE *symmat = (float *)malloc(symmat_size);
+	DATA_TYPE *mean = (float *)malloc(mean_size);
+	DATA_TYPE *stddev = (float *)malloc(stddev_size);
 
 	// Initialize array(s)
 	init_array(m, n, &float_n, data);
@@ -158,11 +160,8 @@ int main(int argc, char **argv)
 	cudaMalloc((void **)&mean_gpu, mean_size);
 	cudaMalloc((void **)&stddev_gpu, stddev_size);
 
-	// Copy to device
+	// Copy data to device
 	cudaMemcpy(data_gpu, data, data_size, cudaMemcpyHostToDevice);
-	cudaMemcpy(symmat_gpu, symmat, symmat_size, cudaMemcpyHostToDevice);
-	cudaMemcpy(mean_gpu, mean, mean_size, cudaMemcpyHostToDevice);
-	cudaMemcpy(stddev_gpu, stddev, stddev_size, cudaMemcpyHostToDevice);
 
 	// Check for errors in memory management
 	cudaError_t cerr = cudaGetLastError();
@@ -179,8 +178,8 @@ int main(int argc, char **argv)
 		(m + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
 		(n + threadsPerBlock2D.y - 1) / threadsPerBlock2D.y);
 
-	// Start timer
-	polybench_start_instruments;
+	// Get kernels start time
+	auto kernels_start = std::chrono::high_resolution_clock::now();
 
 	// Run kernels
 	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu);
@@ -191,9 +190,10 @@ int main(int argc, char **argv)
 	// Wait to kernel to finish
 	cudaDeviceSynchronize();
 
-	// Stop and print timer
-	polybench_stop_instruments;
-	polybench_print_instruments;
+	// Compute kernels execution time
+	auto kernels_end = std::chrono::high_resolution_clock::now();
+	std::chrono::duration<double, std::milli> kernels_elapsed_time = kernels_end - kernels_start;
+	std::cout << "Kernels execution time:\t" << kernels_elapsed_time.count() << " ms\n";
 
 	// Check for errors in kernel execution
 	cerr = cudaGetLastError();
@@ -225,10 +225,15 @@ int main(int argc, char **argv)
 	cudaFree(symmat_gpu);
 	cudaFree(mean_gpu);
 	cudaFree(stddev_gpu);
-	cudaFreeHost(data);
-	cudaFreeHost(symmat);
-	cudaFreeHost(mean);
-	cudaFreeHost(stddev);
+	free(data);
+	free(symmat);
+	free(mean);
+	free(stddev);
+
+	// Compute global execution time
+	auto global_end = std::chrono::high_resolution_clock::now();
+	std::chrono::duration<double, std::milli> global_elapsed_time = global_end - operating_start;
+	std::cout << "Total operating time:\t" << global_elapsed_time.count() << " ms\n";
 
 	return 0;
 }
