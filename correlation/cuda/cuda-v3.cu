@@ -48,7 +48,7 @@ static void print_array(int m,
 }
 
 // Kernel to determine mean of column vectors of input data matrix
-__global__ void computeMean(int m, int n, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean)
+__global__ void computeMean(int m, int n, size_t data_pitch, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean)
 {
 	int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
@@ -57,14 +57,14 @@ __global__ void computeMean(int m, int n, DATA_TYPE float_n, DATA_TYPE *__restri
 		mean[idx] = 0.0;
 		for (int i = 0; i < n; i++)
 		{
-			mean[idx] += data[i * m + idx];
+			mean[idx] += data[i * data_pitch + idx];
 		}
 		mean[idx] /= float_n;
 	}
 }
 
 // Kernel to determine standard deviations of column vectors of data matrix
-__global__ void computeStddev(int m, int n, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev)
+__global__ void computeStddev(int m, int n, size_t data_pitch, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev)
 {
 	int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
@@ -75,7 +75,7 @@ __global__ void computeStddev(int m, int n, DATA_TYPE float_n, DATA_TYPE *__rest
 		stddev[idx] = 0.0;
 		for (int i = 0; i < n; i++)
 		{
-			int data_idx = i * m + idx;
+			int data_idx = i * data_pitch + idx;
 			stddev[idx] += (data[data_idx] - mean[idx]) * (data[data_idx] - mean[idx]);
 		}
 		stddev[idx] /= float_n;
@@ -85,11 +85,11 @@ __global__ void computeStddev(int m, int n, DATA_TYPE float_n, DATA_TYPE *__rest
 }
 
 // Kernel to center and reduce the column vectors
-__global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev)
+__global__ void normalizeData(int m, int n, size_t data_pitch, DATA_TYPE float_n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev)
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
-	int global_idx = row_idx * m + col_idx;
+	int global_idx = row_idx * data_pitch + col_idx;
 
 	if (row_idx < n && col_idx < m)
 	{
@@ -99,11 +99,11 @@ __global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *__rest
 }
 
 // Kernel to calculate the m * m correlation matrix
-__global__ void computeSymmat(int m, int n, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev, DATA_TYPE *__restrict__ symmat)
+__global__ void computeSymmat(int m, int n, size_t data_pitch, size_t symmat_pitch, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev, DATA_TYPE *__restrict__ symmat)
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
-	int global_idx = row_idx * m + col_idx;
+	int global_idx = row_idx * symmat_pitch + col_idx;
 
 	if (row_idx < n && col_idx < m)
 	{
@@ -115,7 +115,7 @@ __global__ void computeSymmat(int m, int n, DATA_TYPE *__restrict__ data, DATA_T
 		{
 			symmat[global_idx] = 0.0;
 			for (int i = 0; i < n; i++)
-				symmat[global_idx] += (data[i * m + row_idx] * data[i * m + col_idx]);
+				symmat[global_idx] += (data[i * data_pitch + row_idx] * data[i * data_pitch + col_idx]);
 		}
 	}
 }
@@ -161,13 +161,14 @@ int main(int argc, char **argv)
 	DATA_TYPE *stddev_gpu;
 
 	// Alloc device memory
-	cudaMalloc((void **)&data_gpu, data_size);
-	cudaMalloc((void **)&symmat_gpu, symmat_size);
+	size_t data_pitch, symmat_pitch;
+	cudaMallocPitch((void **)&data_gpu, &data_pitch, m * sizeof(DATA_TYPE), n);
+	cudaMallocPitch((void **)&symmat_gpu, &symmat_pitch, m * sizeof(DATA_TYPE), m);
 	cudaMalloc((void **)&mean_gpu, mean_size);
 	cudaMalloc((void **)&stddev_gpu, stddev_size);
 
 	// Copy data to device
-	cudaMemcpy(data_gpu, data, data_size, cudaMemcpyHostToDevice);
+	cudaMemcpy2D(data_gpu, data_pitch, data, m * sizeof(DATA_TYPE), m * sizeof(DATA_TYPE), n, cudaMemcpyHostToDevice);
 
 	// Check for errors in memory management
 	cudaError_t cerr = cudaGetLastError();
@@ -176,22 +177,26 @@ int main(int argc, char **argv)
 
 	// Compose grid and blocks (1D)
 	dim3 threadsPerBlock1D(512);
-	dim3 blocksPerGrid1D((m + threadsPerBlock1D.x - 1) / threadsPerBlock1D.x); // mean and stddev are computed reading data BY COLUMN (M)
+	dim3 blocksPerGrid1D((data_pitch / sizeof(DATA_TYPE) + threadsPerBlock1D.x - 1) / threadsPerBlock1D.x); // mean and stddev are computed reading data BY COLUMN (data_pitch)
 
 	// Compose grid and blocks (2D)
 	dim3 threadsPerBlock2D(32, 16);
-	dim3 blocksPerGrid2D(
-		(m + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
+	
+	dim3 blocksPerGridData(
+		((data_pitch / sizeof(DATA_TYPE)) + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
+		(n + threadsPerBlock2D.y - 1) / threadsPerBlock2D.y);
+	dim3 blocksPerGridSymmat(
+		((symmat_pitch / sizeof(DATA_TYPE)) + threadsPerBlock2D.x - 1) / threadsPerBlock2D.x,
 		(n + threadsPerBlock2D.y - 1) / threadsPerBlock2D.y);
 
 	// Get kernels start time
 	auto kernels_start = std::chrono::high_resolution_clock::now();
 
 	// Run kernels
-	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu);
-	computeStddev<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu, stddev_gpu);
-	normalizeData<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, float_n, data_gpu, mean_gpu, stddev_gpu);
-	computeSymmat<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_gpu, mean_gpu, stddev_gpu, symmat_gpu);
+	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu);
+	computeStddev<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
+	normalizeData<<<blocksPerGridData, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
+	computeSymmat<<<blocksPerGridSymmat, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), symmat_pitch / sizeof(DATA_TYPE), data_gpu, mean_gpu, stddev_gpu, symmat_gpu);
 
 	// Wait to kernel to finish
 	cudaDeviceSynchronize();
@@ -207,10 +212,10 @@ int main(int argc, char **argv)
 		fprintf(stderr, "%s\n", cudaGetErrorString(cerr));
 
 	// Copy data to host
-	cudaMemcpy(data, data_gpu, data_size, cudaMemcpyDeviceToHost);
+	cudaMemcpy2D(data, m * sizeof(DATA_TYPE), data_gpu, data_pitch, m * sizeof(DATA_TYPE), n, cudaMemcpyDeviceToHost);
 	cudaMemcpy(mean, mean_gpu, mean_size, cudaMemcpyDeviceToHost);
 	cudaMemcpy(stddev, stddev_gpu, stddev_size, cudaMemcpyDeviceToHost);
-	cudaMemcpy(symmat, symmat_gpu, symmat_size, cudaMemcpyDeviceToHost);
+	cudaMemcpy2D(symmat, m * sizeof(DATA_TYPE), symmat_gpu, symmat_pitch, m * sizeof(DATA_TYPE), m, cudaMemcpyDeviceToHost);
 
 	// If required, print the output to compare it to the reference
 #ifdef CHECK
