@@ -55,8 +55,11 @@ run: $(EXE)
 	./$(EXE)
 
 profile:
-	@echo "\n================== POLYBENCH_TIME ==================\n" > $(REPORT)
+	@echo "\n================== TIMERS ==================\n" > $(REPORT)
 	./$(EXE) >> $(REPORT)
+	@echo "\nNOTE: 'Total operating time' IGNORES the CUDA runtime loading. To know the true total execution time, see the 'PERF' section." >> $(REPORT)
+	@echo '\n================== PERF ==================\n' >> $(REPORT) 
+	@perf stat -r 10 -o $(REPORT) --append ./$(EXE)
 	@echo "\n================== NVPROF - SUMMARY ==================\n" >> $(REPORT)
 	sudo nvprof ./$(EXE) >> $(REPORT) 2>&1
 	@echo "\n================== NVPROF - GPU TRACE ==================\n" >> $(REPORT)
