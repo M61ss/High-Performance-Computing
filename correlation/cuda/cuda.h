@@ -1,14 +1,6 @@
 #ifndef CORRELATION_H
 #define CORRELATION_H
 
-#ifndef NTEAMS
-#define NTEAMS 2
-#endif
-
-#ifndef NTHREADS
-#define NTHREADS 4
-#endif
-
 /* Default to STANDARD_DATASET. */
 #if !defined(MINI_DATASET) && !defined(SMALL_DATASET) && !defined(LARGE_DATASET) && !defined(EXTRALARGE_DATASET)
 #define STANDARD_DATASET
