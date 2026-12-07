@@ -177,7 +177,7 @@ int main(int argc, char **argv)
 
 	// Compose grid and blocks (1D)
 	dim3 threadsPerBlock1D(512);
-	dim3 blocksPerGrid1D((data_pitch / sizeof(DATA_TYPE) + threadsPerBlock1D.x - 1) / threadsPerBlock1D.x); // mean and stddev are computed reading data BY COLUMN (data_pitch)
+	dim3 blocksPerGrid1D((m + threadsPerBlock1D.x - 1) / threadsPerBlock1D.x); // mean and stddev are computed reading data BY COLUMN (data_pitch)
 
 	// Compose grid and blocks (2D)
 	dim3 threadsPerBlock2D(32, 16);
