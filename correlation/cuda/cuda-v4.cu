@@ -99,22 +99,24 @@ __global__ void normalizeData(int m, int n, size_t data_pitch, DATA_TYPE float_n
 }
 
 // Kernel to calculate the m * m correlation matrix computing only the lower triangle
-__global__ void computeCorrelation(int m, int n, size_t data_pitch, size_t symmat_pitch, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev, DATA_TYPE *__restrict__ symmat)
+__global__ void computeCorrelation(int m, int n, size_t data_pitch, size_t symmat_pitch, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ symmat)
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
 	int global_idx = row_idx * symmat_pitch + col_idx;
 
-	if (row_idx == col_idx)
-	{
-		symmat[global_idx] = 1.0;
-	}
-	else if (row_idx < n && col_idx < m && col_idx < row_idx)
-	{
-		symmat[global_idx] = 0.0;
-		for (int i = 0; i < n; i++)
-			symmat[global_idx] += (data[i * data_pitch + row_idx] * data[i * data_pitch + col_idx]);
-	}
+	if (row_idx < n && col_idx < m){
+		if (row_idx == col_idx)
+		{
+			symmat[global_idx] = 1.0;
+		}
+		else if (row_idx < n && col_idx < m && col_idx < row_idx)
+		{
+			symmat[global_idx] = 0.0;
+			for (int i = 0; i < n; i++)
+				symmat[global_idx] += (data[i * data_pitch + row_idx] * data[i * data_pitch + col_idx]);
+		}
+	}	
 }
 
 // Kernel to fill the m * m correlation matrix filling the upper triangle
@@ -203,7 +205,7 @@ int main(int argc, char **argv)
 	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu);
 	computeStddev<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
 	normalizeData<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
-	computeCorrelation<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), symmat_pitch / sizeof(DATA_TYPE), data_gpu, mean_gpu, stddev_gpu, symmat_gpu);
+	computeCorrelation<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), symmat_pitch / sizeof(DATA_TYPE), data_gpu, symmat_gpu);
 	fillSymmat<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, symmat_pitch / sizeof(DATA_TYPE), symmat_gpu);
 
 	// Wait to kernel to finish

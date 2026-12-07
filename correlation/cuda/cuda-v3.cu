@@ -99,7 +99,7 @@ __global__ void normalizeData(int m, int n, size_t data_pitch, DATA_TYPE float_n
 }
 
 // Kernel to calculate the m * m correlation matrix
-__global__ void computeSymmat(int m, int n, size_t data_pitch, size_t symmat_pitch, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ mean, DATA_TYPE *__restrict__ stddev, DATA_TYPE *__restrict__ symmat)
+__global__ void computeSymmat(int m, int n, size_t data_pitch, size_t symmat_pitch, DATA_TYPE *__restrict__ data, DATA_TYPE *__restrict__ symmat)
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
@@ -192,7 +192,7 @@ int main(int argc, char **argv)
 	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu);
 	computeStddev<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
 	normalizeData<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), float_n, data_gpu, mean_gpu, stddev_gpu);
-	computeSymmat<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), symmat_pitch / sizeof(DATA_TYPE), data_gpu, mean_gpu, stddev_gpu, symmat_gpu);
+	computeSymmat<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_pitch / sizeof(DATA_TYPE), symmat_pitch / sizeof(DATA_TYPE), data_gpu, symmat_gpu);
 
 	// Wait to kernel to finish
 	cudaDeviceSynchronize();

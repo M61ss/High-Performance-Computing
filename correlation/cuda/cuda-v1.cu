@@ -99,7 +99,7 @@ __global__ void normalizeData(int m, int n, DATA_TYPE float_n, DATA_TYPE *data, 
 }
 
 // Kernel to calculate the m * m correlation matrix
-__global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *mean, DATA_TYPE *stddev, DATA_TYPE *symmat)
+__global__ void computeSymmat(int m, int n, DATA_TYPE *data, DATA_TYPE *symmat)
 {
 	int row_idx = blockDim.y * blockIdx.y + threadIdx.y;
 	int col_idx = blockDim.x * blockIdx.x + threadIdx.x;
@@ -185,7 +185,7 @@ int main(int argc, char **argv)
 	computeMean<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu);
 	computeStddev<<<blocksPerGrid1D, threadsPerBlock1D>>>(m, n, float_n, data_gpu, mean_gpu, stddev_gpu);
 	normalizeData<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, float_n, data_gpu, mean_gpu, stddev_gpu);
-	computeSymmat<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_gpu, mean_gpu, stddev_gpu, symmat_gpu);
+	computeSymmat<<<blocksPerGrid2D, threadsPerBlock2D>>>(m, n, data_gpu, symmat_gpu);
 
 	// Wait to kernel to finish
 	cudaDeviceSynchronize();
